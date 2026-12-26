@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TastingRun" />
+  <title>TastingRun — Distiller's Batch Simulator</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/ic_launcher_foreground.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 3.5s Silent Steam Splash Screen -->
+  <div id="splash-screen" class="splash-screen">
+    <video
+      id="splash-video"
+      src="splash_video.mp4"
+      muted
+      playsinline
+      autoplay
+      preload="auto"
+    ></video>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="app-header">
+      <div class="header-titles">
+        <h1>TastingRun</h1>
+        <p>Interactive Distiller's Guide &bull; Batch Simulator</p>
+      </div>
+      <button id="btn-recipes" class="barrel-btn" aria-label="Saved Recipes" title="Saved Recipes">
+        <svg viewBox="0 0 48 48" width="26" height="26" fill="none">
+          <rect x="8" y="5" width="32" height="38" rx="13" stroke="#FFD166" stroke-width="3.6" />
+          <line x1="8" y1="14.5" x2="40" y2="14.5" stroke="#FFD166" stroke-width="3.4" />
+          <line x1="8" y1="33.5" x2="40" y2="33.5" stroke="#FFD166" stroke-width="3.4" />
+          <line x1="24" y1="6" x2="24" y2="42" stroke="#FFD166" stroke-opacity="0.6" stroke-width="2" />
+          <circle cx="24" cy="24" r="2.6" fill="#FFD166" />
+        </svg>
+      </button>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="yield">YIELD CALC</button>
+      <button class="tab-btn" data-tab="mash">MASH BILL</button>
+      <button class="tab-btn" data-tab="process">PROCESS</button>
+      <button class="tab-btn" data-tab="results">RESULTS</button>
+    </nav>
+
+    <main id="tab-content" class="tab-content"></main>
+  </div>
+
+  <!-- Saved Recipes Modal -->
+  <div id="recipes-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Saved Recipes</h2>
+        <button id="close-recipes-modal" class="icon-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="recipe-name-input">Save current recipe as...</label>
+        <input id="recipe-name-input" type="text" class="text-input" placeholder="e.g. Zero-Rye Badmo #2" />
+        <button id="save-recipe-btn" class="primary-btn" disabled>+ Save Current Recipe</button>
+        <hr class="divider" />
+        <div id="saved-recipes-list" class="recipes-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="done-recipes-btn" class="link-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Process Picker Modal -->
+  <div id="picker-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="picker-title">Select Option</h2>
+        <button id="close-picker-modal" class="icon-close">&times;</button>
+      </div>
+      <div id="picker-options" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="close-picker-btn" class="link-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Delete Recipe?</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="body-text"></p>
+      </div>
+      <div class="modal-footer confirm-actions">
+        <button id="cancel-delete-btn" class="link-btn">Cancel</button>
+        <button id="confirm-delete-btn" class="danger-btn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -61,6 +61,21 @@ const CLIMATES = [
   { id: "HOT", label: "Hot & Humid (Kentucky/TX)", mult: 1.35 }
 ];
 
+const ENZYMES = [
+  { id: "NONE", label: "None (Standard Malt Conversion)", short: "None", mult: 1.00 },
+  { id: "ALPHA", label: "High-Temp Alpha-Amylase (+8% Starch Conv.)", short: "Alpha-Amylase", mult: 1.08 },
+  { id: "GLUCO", label: "Glucoamylase (+12% Dry Finish)", short: "Glucoamylase", mult: 1.12 },
+  { id: "BOTH", label: "Alpha + Glucoamylase (+18% Full Conv.)", short: "Alpha + Gluco", mult: 1.18 },
+  { id: "YELLOW_LABEL", label: "Yellow Label Angel Yeast (+22% Cold Conv.)", short: "Yellow Label", mult: 1.22 }
+];
+
+const MASH_THICKNESSES = [
+  { id: "LIGHT", label: "Light — 2.0 lbs/gal (Easy Stirring)", short: "2.0 lbs/gal", ratio: 2.0 },
+  { id: "STANDARD", label: "Standard — 2.6 lbs/gal (Classic)", short: "2.6 lbs/gal", ratio: 2.6 },
+  { id: "HEAVY", label: "Heavy — 3.0 lbs/gal (High Gravity)", short: "3.0 lbs/gal", ratio: 3.0 },
+  { id: "ULTRA", label: "Ultra-Thick — 3.5 lbs/gal (Max Yield)", short: "3.5 lbs/gal", ratio: 3.5 }
+];
+
 const PRESETS = [
   { name: "Kentucky Bourbon", style: "Straight Bourbon Style", entries: [["corn_dent", 68], ["rye_spiced", 18], ["barley_malted", 14]], aging: 4.5, proof: 102.4, charId: "CHAR_3" },
   { name: "Caribbean Rum", style: "Dark Cane Rum Style", entries: [["molasses_cane", 70], ["sugar_brown", 20], ["sugar_white", 10]], aging: 3.0, proof: 92, charId: "CHAR_2" },
@@ -85,6 +100,8 @@ const state = {
   charId: PRESETS[0].charId,
   stillId: "POT",
   climateId: "HOT",
+  enzymeId: "NONE",
+  thicknessId: "STANDARD",
   yeastEstersBoost: 0.5,
   pendingDeleteId: null
 };
@@ -112,7 +129,9 @@ function saveRecipesList(list) {
 function simulate() {
   const preset = PRESETS[state.presetIndex];
   const totalPct = Math.max(1, state.entries.reduce((acc, e) => acc + e.pct, 0));
-  const totalGrainLbs = state.mashVolumeGal * 2.6;
+  const thicknessObj = MASH_THICKNESSES.find((t) => t.id === state.thicknessId) || MASH_THICKNESSES[1];
+  const enzymeObj = ENZYMES.find((en) => en.id === state.enzymeId) || ENZYMES[0];
+  const totalGrainLbs = state.mashVolumeGal * thicknessObj.ratio;
   const base = [0, 0, 0, 0, 0, 0];
   let washAbv = 0;
   let sugarAbv = 0;
@@ -122,7 +141,8 @@ function simulate() {
     const w = e.pct / totalPct;
     for (let i = 0; i < 6; i++) base[i] += ing.flavor[i] * w;
     const itemLbs = totalGrainLbs * w;
-    const gain = (itemLbs / state.mashVolumeGal) * ing.abv * 100;
+    const baseGain = (itemLbs / state.mashVolumeGal) * ing.abv * 100;
+    const gain = ing.isSugar ? baseGain : baseGain * enzymeObj.mult;
     washAbv += gain;
     if (ing.isSugar) sugarAbv += gain;
   }
@@ -442,6 +462,8 @@ function render() {
     const charObj = CHARS.find((c) => c.id === state.charId) || CHARS[0];
     const stillObj = STILLS.find((s) => s.id === state.stillId) || STILLS[0];
     const climateObj = CLIMATES.find((c) => c.id === state.climateId) || CLIMATES[0];
+    const enzymeObj = ENZYMES.find((en) => en.id === state.enzymeId) || ENZYMES[0];
+    const thicknessObj = MASH_THICKNESSES.find((t) => t.id === state.thicknessId) || MASH_THICKNESSES[1];
 
     container.innerHTML = `
       <section class="section-card">
@@ -470,6 +492,16 @@ function render() {
         <button class="process-tile" data-picker="CLIMATE">
           <span class="process-tile-title">CLIMATE &rarr;</span>
           <span class="process-tile-value">${climateObj.label.split(" (")[0]}</span>
+          <span class="process-tile-sub">Tap to change</span>
+        </button>
+        <button class="process-tile" data-picker="ENZYME">
+          <span class="process-tile-title">ENZYMES &rarr;</span>
+          <span class="process-tile-value">${enzymeObj.short}</span>
+          <span class="process-tile-sub">Tap to change</span>
+        </button>
+        <button class="process-tile" data-picker="THICKNESS">
+          <span class="process-tile-title">MASH THICKNESS &rarr;</span>
+          <span class="process-tile-value">${thicknessObj.short}</span>
           <span class="process-tile-sub">Tap to change</span>
         </button>
       </div>
@@ -536,11 +568,21 @@ function openPicker(type) {
     items = STILLS.map((s) => ({ id: s.id, label: s.label }));
     selectedId = state.stillId;
     onSelect = (id) => { state.stillId = id; };
-  } else {
+  } else if (type === "CLIMATE") {
     title.textContent = "Select Warehouse Climate";
     items = CLIMATES.map((c) => ({ id: c.id, label: c.label }));
     selectedId = state.climateId;
     onSelect = (id) => { state.climateId = id; };
+  } else if (type === "ENZYME") {
+    title.textContent = "Select Enzyme Package";
+    items = ENZYMES.map((en) => ({ id: en.id, label: en.label }));
+    selectedId = state.enzymeId;
+    onSelect = (id) => { state.enzymeId = id; };
+  } else {
+    title.textContent = "Select Mash Thickness";
+    items = MASH_THICKNESSES.map((t) => ({ id: t.id, label: t.label }));
+    selectedId = state.thicknessId;
+    onSelect = (id) => { state.thicknessId = id; };
   }
 
   list.innerHTML = items.map((it) => `
@@ -586,6 +628,8 @@ function renderSavedRecipes() {
       state.charId = rec.charId || "CHAR_3";
       state.stillId = rec.stillId || "POT";
       state.climateId = rec.climateId || "HOT";
+      state.enzymeId = rec.enzymeId || "NONE";
+      state.thicknessId = rec.thicknessId || "STANDARD";
       state.bottlingProof = rec.bottlingProof;
       document.getElementById("recipes-modal").classList.add("hidden");
       state.tab = "mash";
@@ -651,6 +695,8 @@ document.addEventListener("DOMContentLoaded", () => {
       charId: state.charId,
       stillId: state.stillId,
       climateId: state.climateId,
+      enzymeId: state.enzymeId,
+      thicknessId: state.thicknessId,
       bottlingProof: state.bottlingProof
     });
     saveRecipesList(recipes);
